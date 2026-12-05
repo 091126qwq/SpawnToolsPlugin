@@ -46,3 +46,7 @@
 ## 插件开发要求
 
 当前插件入口声明的最低运行版本为 SlimefunHelper `1.2.1.1`。开发或扩展插件时，应优先使用 SlimefunHelper `v1.2.2.1` 及以后版本提供的 API，并根据目标宿主版本核对实际 API 行为。
+
+## 鸣谢
+* [SlimeExamplePlugin](https://github.com/SlimefunHelperDev/SlimeExamplePlugin)
+* [Trouser-Streak](https://github.com/etianl/Trouser-Streak)
