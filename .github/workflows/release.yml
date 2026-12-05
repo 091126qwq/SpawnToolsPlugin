@@ -26,11 +26,18 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --no-daemon build
 
+      # 只发布正式 jar，跳过 sources jar
+      - name: Collect release jars
+        run: |
+          mkdir -p release
+          find build/libs -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' -exec cp {} release/ \;
+          ls -l release
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: ${{ github.ref_name }}
           generate_release_notes: true
-          files: build/libs/*.jar
+          files: release/*.jar
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
