@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "spawntoolsplugin",
+  "version": "${version}",
+  "name": "SpawnTools Plugin",
+  "description": "SpawnTools features for SlimefunHelper.",
+  "authors": [
+    "matl114"
+  ],
+  "environment": "*",
+  "entrypoints": {
+    "slimefunhelper": [
+      "me.matl114.exampleplugin.SpawnToolsPlugin"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": "*",
+    "slimefunhelper": "*"
+  }
+}
