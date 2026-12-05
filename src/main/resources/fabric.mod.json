@@ -10,7 +10,7 @@
   "environment": "*",
   "entrypoints": {
     "slimefunhelper": [
-      "me.matl114.exampleplugin.SpawnToolsPlugin"
+      "me.awa091126.spawntools.SpawnToolsPlugin"
     ]
   },
   "depends": {

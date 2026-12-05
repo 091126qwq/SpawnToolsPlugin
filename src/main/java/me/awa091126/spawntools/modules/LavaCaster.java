@@ -1,4 +1,4 @@
-package me.matl114.exampleplugin.modules;
+package me.awa091126.spawntools.modules;
 
 import java.awt.Color;
 import java.util.ArrayList;
@@ -10,7 +10,7 @@ import me.matl114.events.Event;
 import me.matl114.events.Listener;
 import me.matl114.events.RenderListener;
 import me.matl114.events.impl.Render3D;
-import me.matl114.exampleplugin.SpawnToolsPlugin;
+import me.awa091126.spawntools.SpawnToolsPlugin;
 import me.matl114.hacks.api.BaseModule;
 import me.matl114.hacks.api.ModulePath;
 import me.matl114.hacks.utils.EntityUtils;

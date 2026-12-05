@@ -1,6 +1,6 @@
-package me.matl114.exampleplugin;
+package me.awa091126.spawntools;
 
-import me.matl114.exampleplugin.modules.LavaCaster;
+import me.awa091126.spawntools.modules.LavaCaster;
 import me.matl114.hacks.api.ModuleGroup;
 import me.matl114.managers.config.Config;
 import me.matl114.managers.config.ConfigLoader;

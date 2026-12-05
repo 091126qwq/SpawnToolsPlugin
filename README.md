@@ -4,7 +4,7 @@
 
 ## 结构与行为
 
-- Fabric 通过 `slimefunhelper` 入口点加载 `me.matl114.exampleplugin.SpawnToolsPlugin`，插件 ID 为 `spawntoolsplugin`。
+- Fabric 通过 `slimefunhelper` 入口点加载 `me.awa091126.spawntools.SpawnToolsPlugin`，插件 ID 为 `spawntoolsplugin`。
 - 配置初始化阶段加载 `lavacaster.yml`，标记为自动保存配置并注册到全局配置管理。
 - 模块初始化阶段注册名为 `SpawnTools` 的模块组，并用工厂创建 `LavaCaster`，支持模块重载时重新创建实例。
 
