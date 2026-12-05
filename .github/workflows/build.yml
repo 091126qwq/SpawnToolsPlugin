@@ -23,6 +23,10 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      # 仓库内默认用腾讯镜像方便国内本地构建，CI 上临时换成官方源
+      - name: Use official Gradle distribution
+        run: sed -i 's#mirrors\.cloud\.tencent\.com/gradle#services.gradle.org/distributions#' gradle/wrapper/gradle-wrapper.properties
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
