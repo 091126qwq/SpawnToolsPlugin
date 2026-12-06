@@ -16,10 +16,10 @@ repositories {
         url = 'https://maven.fabricmc.net/'
     }
     maven {
-        url = 'https://repository.hanbings.io/proxy'
+        url = 'https://jitpack.io'
     }
     maven {
-        url = 'https://jitpack.io'
+        url = 'https://repository.hanbings.io/proxy'
     }
 }
 

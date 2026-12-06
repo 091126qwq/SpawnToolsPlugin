@@ -9,13 +9,23 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ref: '1.21.11'
+            suffix: 1.21.11
+          - ref: '1.21.4'
+            suffix: 1.21.4
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          # 1.21.11 用 tag 指向的提交，1.21.4 用分支最新提交
+          ref: ${{ matrix.ref == '1.21.11' && github.ref || matrix.ref }}
 
-      # 仓库内默认用腾讯镜像方便国内本地构建，CI 上临时换成官方源
       - name: Use official Gradle distribution
         run: sed -i 's#mirrors\.cloud\.tencent\.com/gradle#services.gradle.org/distributions#' gradle/wrapper/gradle-wrapper.properties
 
@@ -30,12 +40,28 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --no-daemon build
 
-      # 只发布正式 jar，跳过 sources jar
       - name: Collect release jars
         run: |
           mkdir -p release
           find build/libs -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' -exec cp {} release/ \;
           ls -l release
+
+      - name: Upload jars
+        uses: actions/upload-artifact@v4
+        with:
+          name: jars-${{ matrix.suffix }}
+          path: release/*.jar
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download jars
+        uses: actions/download-artifact@v4
+        with:
+          pattern: jars-*
+          merge-multiple: true
+          path: release
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

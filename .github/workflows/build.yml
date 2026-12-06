@@ -2,9 +2,9 @@ name: Build
 
 on:
   push:
-    branches: [main, '1.21.4']
+    branches: ['1.21.11', '1.21.4']
   pull_request:
-    branches: [main, '1.21.4']
+    branches: ['1.21.11', '1.21.4']
   workflow_dispatch:
 
 permissions:
