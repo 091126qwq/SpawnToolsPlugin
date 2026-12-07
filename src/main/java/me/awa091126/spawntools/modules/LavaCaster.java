@@ -326,7 +326,7 @@ public final class LavaCaster extends BaseModule {
         }
         FlagEntry<BlockHitResult> hit =
                 InteractionTasks.getPlaceSupportingResult(
-                        mc.player.getEntityPos(), targetPos, false, false);
+                        mc.player.getPos(), targetPos, false, false);
         if (hit == null) {
             logI18N("message.module.lavacaster.cannot-place-block");
             enable.set(false);
@@ -375,7 +375,10 @@ public final class LavaCaster extends BaseModule {
             if (identifier == null) {
                 continue;
             }
-            Registries.BLOCK.getOptionalValue(identifier).ifPresent(buildBlockSet::add);
+            if (!Registries.BLOCK.containsId(identifier)) {
+                continue;
+            }
+            buildBlockSet.add(Registries.BLOCK.get(identifier));
         }
     }
 
