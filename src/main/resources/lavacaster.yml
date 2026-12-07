@@ -1,7 +1,7 @@
 lavacaster:
   enable: false
   check-interval: 60
-  check-radius: 72
+  check-chunk-radius: 5
   check-bottom: 50
   build-blocks: ["dirt","cobblestone"]
   render:

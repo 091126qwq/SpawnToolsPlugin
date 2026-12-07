@@ -2,7 +2,7 @@
 
 面向 Minecraft 1.21.11 的 Fabric 插件，通过 SlimefunHelper 的 `slimefunhelper` 入口点注册运行时配置与模块。
 
-`LavaCaster` 模块由 Deepseek 从 Meteor 插件中移植。
+大部分 `README.md` 由 Deepseek-V4.1-Flash 撰写。
 
 ## 结构与行为
 
@@ -12,28 +12,64 @@
 
 ## LavaCaster
 
-玩家碰撞箱东南两面需要与方块东南两面对齐，岩浆源会放置在 `playerPos.add(2, -1, 2)`
-
-站到固定浇筑点后开启：循环执行“放置岩浆 → 等待岩浆稳定 → 收回岩浆并放水 → 抬高一层”。玩家 X/Z 坐标变化时会重置层数与计时，所以先站好位置再开启模块。
+### 配置
 
 配置位于 `lavacaster.yml`：
 
-| 配置路径                                                   | 默认值                       | 说明                                               |
-|--------------------------------------------------------|---------------------------|--------------------------------------------------|
-| `lavacaster.enable`                                    | `false`                   | 模块总开关，同时绑定模块启停状态。                                |
-| `lavacaster.hotkey`                                    | 空                         | 开关快捷键。                                           |
-| `lavacaster.check-interval`                            | `60`                      | 每隔多少刻检查一次岩浆是否稳定，范围 15–12000。                     |
-| `lavacaster.check-radius`                              | `72`                      | 岩浆检查的水平半径，建议与服务器模拟距离（强加载范围）一致，范围 16–1024。        |
-| `lavacaster.check-bottom`                              | `50`                      | 检查岩浆的最低 Y 坐标，范围 -64–320；高于玩家 Y 时按玩家 Y 扫描。        |
-| `lavacaster.build-blocks`                              | `["dirt", "cobblestone"]` | 垫脚与抬层使用的方块 ID 列表，支持省略 `minecraft:` 命名空间；为空时无法浇筑。 |
-| `lavacaster.render.enable`                             | `true`                    | 是否在目标浇筑位置绘制方框。                                   |
-| `lavacaster.render.shape-mode`                         | `BOTH`                    | 浇筑点渲染模式：`LINES`、`SIDES` 或 `BOTH`。                |
-| `lavacaster.render.side-color` / `line-color`          | 红色                        | 浇筑点填充色与描边色（含透明度）。                                |
-| `lavacaster.render.new-lava.enable`                    | `true`                    | 是否高亮本轮新出现的岩浆。                                    |
-| `lavacaster.render.new-lava.shape-mode`                | `LINES`                   | 新岩浆渲染模式。                                         |
-| `lavacaster.render.new-lava.side-color` / `line-color` | 黄色                        | 新岩浆填充色与描边色（含透明度）。                                |
+| 配置路径                                    | 默认值                       | 说明                                              |
+|-----------------------------------------|---------------------------|-------------------------------------------------|
+| `lavacaster.enable`                     | `false`                   | 模块总开关，同时绑定模块启停状态                                |
+| `lavacaster.hotkey`                     | 空                         | 开关快捷键                                           |
+| `lavacaster.check-interval`             | `60`                      | 两次熔岩扫描之间的间隔（刻），范围 15–12000                      |
+| `lavacaster.check-chunk-radius`         | `5`                       | **以区块为单位**的扫描半径（1 区块 = 16 格），范围 1–32；只扫描已加载区块   |
+| `lavacaster.check-bottom`               | `50`                      | 扫描的最低 Y 坐标，范围 -64–320；扫描上限是浇筑点的 Y，高于它时按浇筑点 Y 处理 |
+| `lavacaster.build-blocks`               | `["dirt", "cobblestone"]` | 垫脚与抬层使用的方块 ID；可省略 `minecraft:` 前缀，为空时无法浇筑       |
+| `lavacaster.render.enable`              | `true`                    | 是否在浇筑点绘制方框                                      |
+| `lavacaster.render.shape-mode`          | `BOTH`                    | 浇筑点渲染模式：`LINE`（边）、`SIDE`（面）、`BOTH`（两者）          |
+| `lavacaster.render.side-color`          | 红色，透明度 10                 | 浇筑点填充色                                          |
+| `lavacaster.render.line-color`          | 红色，透明度 200                | 浇筑点描边色                                          |
+| `lavacaster.render.new-lava.enable`     | `true`                    | 是否高亮本轮新出现、上一轮没有的熔岩                              |
+| `lavacaster.render.new-lava.shape-mode` | `LINE`                    | 新熔岩渲染模式                                         |
+| `lavacaster.render.new-lava.side-color` | 黄色，透明度 10                 | 新熔岩填充色                                          |
+| `lavacaster.render.new-lava.line-color` | 黄色，透明度 200                | 新熔岩描边色                                          |
 
-枚举与颜色项由代码给出默认值，首次运行后写回配置文件。
+### 使用前提
+
+- 开启前把准星指向上表面完整的方块
+- 玩家与该方块的高差不能超过 3 格
+- 背包中需要有熔岩桶、空桶和水桶，以及 `build-blocks` 里配置的垫脚方块。物品可以放在背包任意位置，模块会自动换到快捷栏使用
+- 玩家碰撞箱底部中心需要在支撑方块内，否则抬高时无法放置方块
+
+### 工作流程
+
+| 阶段   | 行为                                                            |
+|------|---------------------------------------------------------------|
+| 放置熔岩 | 对准浇筑点使用熔岩桶                                                    |
+| 等待   | 每隔 `check-interval` 刻扫描一次浇筑点附近的熔岩；连续两次结果完全一致、且浇筑点确实是熔岩时才进入下一步 |
+| 冷却   | 收回熔岩 → 在浇筑点放垫脚方块 → 在上一格放水 → 等待约 25 刻后收水                       |
+| 抬高   | 两次起跳并在脚下放方块，然后把浇筑点上移 2 格，回到放置熔岩                               |
+
+每完成一层会在聊天栏报告层数和该层耗时(秒)
+
+在关闭时会在聊天栏报告总层数和总耗时(秒)
+
+一般从地表(64 格左右)浇筑到建筑限高需要耗时 14h
+
+3C3U.org 的液体流动半径为 5 区块或 7 区块
+
+### 停止条件
+
+以下情况会先在聊天栏提示原因，然后自动关闭模块：
+
+- 准星没有指向合法的上表面，或与方块的 Y 差超过 3；
+- 找不到对应的桶（会提示具体物品名）或垫脚方块；
+- 无法放置液体（服务端没有接受这次使用）；
+- 无法放置方块（目标位置超出交互距离或被遮挡）。
+
+### 关于扫描
+
+- 扫描以区块为单位，`check-chunk-radius: 5` 会覆盖以浇筑点为中心的 11×11 个区块
+- 会排除未加载的区块以及调色板没有熔岩的子区块(Chunk Section)
 
 ## 构建
 
@@ -43,10 +79,7 @@
 
 产物位于 `build/libs/SpawnToolsPlugin-<version>.jar`。
 
-## 插件开发要求
-
-当前插件入口声明的最低运行版本为 SlimefunHelper `1.2.1.1`。开发或扩展插件时，应优先使用 SlimefunHelper `v1.2.2.1` 及以后版本提供的 API，并根据目标宿主版本核对实际 API 行为。
-
 ## 鸣谢
+
 * [SlimeExamplePlugin](https://github.com/SlimefunHelperDev/SlimeExamplePlugin)
 * [Trouser-Streak](https://github.com/etianl/Trouser-Streak)
