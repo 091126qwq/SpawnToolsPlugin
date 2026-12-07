@@ -35,7 +35,7 @@ dependencies {
 
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-    modImplementation "com.github.m1919810:${project.slimefunhelper_repo}:${project.slimefunhelper_version}"
+    modImplementation "com.github.SlimefunHelperDev:${project.slimefunhelper_repo}:${project.slimefunhelper_version}"
     modImplementation "maven.modrinth:modmenu:${project.modmenu_version}"
 }
 
