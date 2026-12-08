@@ -333,7 +333,6 @@ public final class LavaCaster extends BaseModule {
             return;
         }
         InteractionTasks.handlePlaceMode(LegalInteractMode.LEGACY_SLIENT_ROT, hit.val(), Hand.MAIN_HAND, true);
-        setRotation(Vec3d.ofCenter(lavaPos));
     }
 
     private boolean equip(Predicate<ItemStack> predicate) {
