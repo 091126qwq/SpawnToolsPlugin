@@ -17,8 +17,12 @@ jobs:
         include:
           - ref: '1.21.11'
             suffix: 1.21.11
+          - ref: '1.21.8'
+            suffix: 1.21.8
           - ref: '1.21.4'
             suffix: 1.21.4
+          - ref: '1.21.1'
+            suffix: 1.21.1
     steps:
       - name: Check out source
         uses: actions/checkout@v4
