@@ -2,4 +2,3 @@
 *.bat text eol=crlf
 *.jar binary
 *.png binary
-gradle.properties merge=ours
