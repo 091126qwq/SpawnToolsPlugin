@@ -284,7 +284,7 @@ public final class AutoPortal extends BaseModule {
     }
 
     private boolean placeBlock(BlockPos pos) {
-        if (!InteractExtra.INSTANCE.isWithinInteractRange(mc.player.getEntityPos(), pos)) return false;
+        if (!InteractExtra.INSTANCE.isWithinInteractRange(mc.player.getPos(), pos)) return false;
         IndexEntry<ItemStack> entry = InventoryUtils.findPlayerItem(
                 stack -> stack.isOf(Items.OBSIDIAN), false, false);
         if (entry == null) {
@@ -294,7 +294,7 @@ public final class AutoPortal extends BaseModule {
         }
 
         FlagEntry<BlockHitResult> hitResult = InteractionTasks.getPlaceSupportingResult(
-                mc.player.getEntityPos(),
+                mc.player.getPos(),
                 pos,
                 RaycastUtils.createRealHitResult(pos).getSide(),
                 true,
@@ -322,7 +322,7 @@ public final class AutoPortal extends BaseModule {
         if (mc.interactionManager == null) return;
         LightTarget target = findNearestLightTarget();
         if (target == null) return;
-        if (!InteractExtra.INSTANCE.isWithinInteractRange(mc.player.getEntityPos(), target.supportPos())) return;
+        if (!InteractExtra.INSTANCE.isWithinInteractRange(mc.player.getPos(), target.supportPos())) return;
 
         BlockHitResult hit = new BlockHitResult(
                 target.supportPos().toCenterPos().offset(target.face(), 0.5),
