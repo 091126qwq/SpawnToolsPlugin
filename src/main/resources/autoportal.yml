@@ -1,0 +1,19 @@
+autoportal:
+  enable: false
+  ghost-hand-mode: enum:ghost_hand_mode:MIXED
+  legal-targeting: enum:legal_interact_mode:DELAY_MOVEMENT
+  place-delay: 1
+  blocks-per-tick: 1
+  light: true
+  position:
+    left-right: -1
+    front-back: 2
+    up-down: 0
+  size:
+    width: 2
+    height: 3
+  render:
+    enable: true
+    shape-mode: enum:shape_mode:BOTH
+    side-color: nbt:wraprgba:{alpha:10,color:"#6464FF"}
+    line-color: nbt:wraprgba:{alpha:255,color:"#6464FF"}

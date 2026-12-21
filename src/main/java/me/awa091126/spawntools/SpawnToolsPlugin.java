@@ -1,6 +1,6 @@
 package me.awa091126.spawntools;
 
-import me.awa091126.spawntools.modules.LavaCaster;
+import me.awa091126.spawntools.modules.*;
 import me.matl114.hacks.api.ModuleGroup;
 import me.matl114.managers.config.Config;
 import me.matl114.managers.config.ConfigLoader;
@@ -12,11 +12,14 @@ import net.fabricmc.loader.api.ModContainer;
 public final class SpawnToolsPlugin implements SlimefunHelperPlugin {
     public static final String MOD_ID = "spawntoolsplugin";
     public static Config LAVACASTER_CONFIG;
+    public static Config AUTOPORTAL_CONFIG;
 
     @Override
     public void onConfigBootstrap() {
         LAVACASTER_CONFIG = ConfigLoader.loadRuntimeConfig("lavacaster.yml", "LavaCaster").markForSave();
         registerConfig(LAVACASTER_CONFIG);
+        AUTOPORTAL_CONFIG = ConfigLoader.loadRuntimeConfig("autoportal.yml", "AutoPortal").markForSave();
+        registerConfig(AUTOPORTAL_CONFIG);
     }
 
     @Override
@@ -26,6 +29,7 @@ public final class SpawnToolsPlugin implements SlimefunHelperPlugin {
     public void onModuleBootstrap() {
         ModuleGroup group = new ModuleGroup("SpawnTools");
         group.registerFactories(manager -> new LavaCaster().register(manager));
+        group.registerFactories(manager -> new AutoPortal().register(manager));
         registerModuleGroup(group);
     }
 
@@ -34,7 +38,7 @@ public final class SpawnToolsPlugin implements SlimefunHelperPlugin {
 
     @Override
     public ModVersion getMinimumVersion() {
-        return ModVersion.parse("1.2.1.1");
+        return ModVersion.parse("1.2.2.6");
     }
 
     @Override

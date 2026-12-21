@@ -4,7 +4,7 @@ Fabric 插件，通过 SlimefunHelper 的 `slimefunhelper` 入口点注册运行
 
 本插件将长期支持 1.21.11、1.21.4
 
-同时也支持 26.3、26.1、1.21.8、1.21.1
+同时也支持 1.21.8、1.21.1
 
 26.3、26.1、1.21.8 的 SlimefunHelper 仓库: [SlimefunHelper-Backport](https://github.com/SlimefunHelperDev/SlimefunHelper-Backport)
 
@@ -13,8 +13,8 @@ Fabric 插件，通过 SlimefunHelper 的 `slimefunhelper` 入口点注册运行
 ## 结构与行为
 
 - Fabric 通过 `slimefunhelper` 入口点加载 `me.awa091126.spawntools.SpawnToolsPlugin`，插件 ID 为 `spawntoolsplugin`。
-- 配置初始化阶段加载 `lavacaster.yml`，标记为自动保存配置并注册到全局配置管理。
-- 模块初始化阶段注册名为 `SpawnTools` 的模块组，并用工厂创建 `LavaCaster`，支持模块重载时重新创建实例。
+- 配置初始化阶段加载 `lavacaster.yml`、`autoportal.yml`，标记为自动保存配置并注册到全局配置管理。
+- 模块初始化阶段注册名为 `SpawnTools` 的模块组，并用工厂创建 `LavaCaster`、`AutoPortal`，支持模块重载时重新创建实例。
 
 ## LavaCaster
 
@@ -77,6 +77,53 @@ Fabric 插件，通过 SlimefunHelper 的 `slimefunhelper` 入口点注册运行
 - 扫描以区块为单位，`check-chunk-radius: 5` 会覆盖以浇筑点为中心的 11×11 个区块
 - 会排除未加载的区块以及调色板没有熔岩的子区块(Chunk Section)
 
+## AutoPortal
+
+在玩家面向的方向前方自动放置下界传送门黑曜石框架，完成后自动用打火石点燃。
+
+### 配置
+
+配置位于 `autoportal.yml`：
+
+| 配置路径                             | 默认值               | 说明                                       |
+|----------------------------------|-------------------|------------------------------------------|
+| `autoportal.enable`              | `false`           | 模块总开关，同时绑定模块启停状态                         |
+| `autoportal.hotkey`              | 空                 | 开关快捷键                                    |
+| `autoportal.ghost-hand-mode`     | `MIXED`           | 切换放置/点燃物品时使用的鬼手模式（宿主 `GhostHandMode`）    |
+| `autoportal.legal-targeting`     | `DELAY_MOVEMENT`  | 放置与点燃时使用的旋转/交互模式（宿主 `LegalInteractMode`） |
+| `autoportal.place-delay`         | `1`               | 放置间隔（刻），范围 1–20                          |
+| `autoportal.blocks-per-tick`     | `1`               | 每轮最多放置的黑曜石数量，范围 1–5；多旋转放置保护启用时每刻最多放置 1 个 |
+| `autoportal.light`               | `true`            | 框架完成后是否自动使用打火石点燃传送门                      |
+| `autoportal.position.left-right` | `-1`              | 相对玩家左右偏移，正数向右、负数向左，范围 -16–16             |
+| `autoportal.position.front-back` | `2`               | 相对玩家前后偏移，正数向前、负数向后，范围 -16–16             |
+| `autoportal.position.up-down`    | `0`               | 相对玩家上下偏移，正数向上、负数向下，范围 -16–16             |
+| `autoportal.size.width`          | `2`               | 传送门内部宽度（框架中间的空格数），范围 2–21                |
+| `autoportal.size.height`         | `3`               | 传送门内部高度（框架中间的空格数），范围 3–21                |
+| `autoportal.render.enable`       | `true`            | 是否渲染尚未放置的框架                              |
+| `autoportal.render.shape-mode`   | `BOTH`            | 渲染模式：`LINE`（边）、`SIDE`（面）、`BOTH`（两者）      |
+| `autoportal.render.side-color`   | `#6464FF`，透明度 10  | 框架填充色                                    |
+| `autoportal.render.line-color`   | `#6464FF`，透明度 255 | 框架描边色                                    |
+
+### 使用前提
+
+- 背包内至少准备与“缺失的框架方块数量”相等的黑曜石；默认空框架 `2 × 3` 需要 10 个，放在任意栏位即可，模块会自动切换物品
+- 传送门默认位于开启时面向方向前方 2 格、左侧 1 格，可再通过 `autoportal.position` 调整偏移
+- 偏移后的传送门框架位置可替换、无阻挡
+- 启用自动点燃时，背包中需要放有打火石，模块会按鬼手模式切换到主手使用
+
+### 行为说明
+
+- 开启后以玩家当时的位置和朝向为基准，按 `size.width × size.height` 的内部尺寸计算 `2 × (width + height)` 块黑曜石框架的位置，并应用左右、前后、上下偏移
+- `size.width` / `size.height` 指框架内部的传送门区域大小；外框比内部宽高各大 2 格，四角不需要黑曜石
+- 放置时通过 `InteractionTasks.getPlaceSupportingResult` 选择可用支撑面，并按 `legal-targeting` 模式处理转向与交互
+- 当前放置固定启用空气放置（`enableAirPlace=true`）
+- 每次放置前会按与玩家的距离排序剩余的框架方块，优先放置较近的方块
+- 多旋转放置保护启用时，每 tick 最多放置 1 个方块
+- 放置过程中遇到可破坏的阻挡方块时会先尝试破坏
+- `autoportal.light` 开启时，框架完成后会在框架内所有邻接框架的空气格中选择离玩家最近的点燃位置，并使用背包中的打火石点燃
+- 找不到打火石时会在聊天栏提示
+- 黑曜石不足、区域被阻挡或已有完整传送门时会在聊天栏提示
+
 ## 构建
 
 ```bash
@@ -87,5 +134,7 @@ Fabric 插件，通过 SlimefunHelper 的 `slimefunhelper` 入口点注册运行
 
 ## 鸣谢
 
+* [SlimefunHelper](https://github.com/SlimefunHelperDev/SlimefunHelper)
 * [SlimeExamplePlugin](https://github.com/SlimefunHelperDev/SlimeExamplePlugin)
 * [Trouser-Streak](https://github.com/etianl/Trouser-Streak)
+* [jeff mod](https://github.com/miles352/meteor-stashhunting-addon)
