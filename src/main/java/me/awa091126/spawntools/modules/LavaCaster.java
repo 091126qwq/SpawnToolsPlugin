@@ -21,7 +21,6 @@ import me.matl114.hacks.utils.RenderUtils;
 import me.matl114.hacks.utils.config.WrapRGBA;
 import me.matl114.hacks.utils.enums.LegalInteractMode;
 import me.matl114.managers.Configs;
-import me.matl114.managers.config.ConfigEnum;
 import me.matl114.managers.config.EnumRef;
 import me.matl114.managers.config.FlagRef;
 import me.matl114.managers.config.IntRef;
@@ -461,14 +460,4 @@ public final class LavaCaster extends BaseModule {
         PICK_UP_WATER
     }
 
-    public enum ShapeMode implements ConfigEnum {
-        LINE,
-        SIDE,
-        BOTH;
-
-        @Override
-        public String getConfigEnumType() {
-            return "lavacaster_shape_mode";
-        }
-    }
 }
