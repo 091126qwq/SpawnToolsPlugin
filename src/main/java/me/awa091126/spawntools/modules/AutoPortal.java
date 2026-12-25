@@ -15,7 +15,6 @@ import me.matl114.hacks.api.ModulePath;
 import me.matl114.hacks.modules.interact.InteractExtra;
 import me.matl114.hacks.modules.inv.InvExtra;
 import me.matl114.hacks.modules.task.DisablerManager;
-import me.matl114.hacks.utils.InteractUtils;
 import me.matl114.hacks.utils.RaycastUtils;
 import me.matl114.hacks.utils.RenderUtils;
 import me.matl114.hacks.utils.config.WrapRGBA;
@@ -29,9 +28,9 @@ import me.matl114.managers.config.KeyBindRef;
 import me.matl114.managers.config.NBTRef;
 import me.matl114.managers.input.MultiKeyBind;
 import me.matl114.utils.InventoryUtils;
-import me.matl114.utils.collections.FlagEntry;
 import me.matl114.utils.collections.IndexEntry;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.text.TextColor;
@@ -42,12 +41,9 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 public final class AutoPortal extends BaseModule {
-
-    private final List<BlockPos> waitingForBreak = new ArrayList<>();
     private final List<BlockPos> portalBlocks = new ArrayList<>();
     private final List<LightTarget> lightTargets = new ArrayList<>();
-    private boolean waitingForLight;
-    private boolean lightWarned;
+    private boolean lightOnNextTick;
     private int delay;
     private int index;
 
@@ -130,9 +126,7 @@ public final class AutoPortal extends BaseModule {
         if (mc.player == null || mc.world == null) return;
         portalBlocks.clear();
         lightTargets.clear();
-        waitingForBreak.clear();
-        waitingForLight = false;
-        lightWarned = false;
+        lightOnNextTick = false;
         index = 0;
         delay = 0;
 
@@ -226,23 +220,20 @@ public final class AutoPortal extends BaseModule {
         super.onDisableModule();
         portalBlocks.clear();
         lightTargets.clear();
-        waitingForBreak.clear();
-        waitingForLight = false;
-        lightWarned = false;
+        lightOnNextTick = false;
         index = 0;
         delay = 0;
     }
 
     private void onPreInput() {
         if (!enable.get() || mc.player == null || mc.world == null) return;
-        if (waitingForLight) {
+        if (lightOnNextTick) {
             lightPortal();
             enable.set(false);
             return;
         }
 
-        delay++;
-        if (delay < placeDelay.get()) return;
+        if (++delay < placeDelay.get()) return;
 
         // 排序
         portalBlocks.subList(index, portalBlocks.size())
@@ -254,19 +245,7 @@ public final class AutoPortal extends BaseModule {
                 : 1;
         int startIndex = index;
         for (int i = 0; i < placementLimit && index < portalBlocks.size(); i++, index++) {
-            BlockPos pos = portalBlocks.get(index);
-            if (!mc.world.getBlockState(pos).isReplaceable()) {
-                if (!waitingForBreak.contains(pos)
-                        && mc.world.getBlockState(pos).getBlock().asItem() != Items.OBSIDIAN
-                        && mc.interactionManager != null) {
-                    mc.interactionManager.attackBlock(pos, Direction.UP);
-                    mc.player.swingHand(Hand.MAIN_HAND);
-                    waitingForBreak.add(pos);
-                }
-                return;
-            }
-            waitingForBreak.remove(pos);
-            if (!placeBlock(pos)) return;
+            if (!interaction(Items.OBSIDIAN, RaycastUtils.createRealHitResult(portalBlocks.get(index)))) return;
         }
         delay = 0;
 
@@ -276,88 +255,17 @@ public final class AutoPortal extends BaseModule {
                 return;
             }
             if (startIndex < portalBlocks.size()) {
-                waitingForLight = true;
+                lightOnNextTick = true;
             } else {
                 enable.set(false);
             }
         }
     }
 
-    private boolean placeBlock(BlockPos pos) {
-        if (!InteractExtra.INSTANCE.isWithinInteractRange(mc.player.getPos(), pos)) return false;
-        IndexEntry<ItemStack> entry = InventoryUtils.findPlayerItem(
-                stack -> stack.isOf(Items.OBSIDIAN), false, false);
-        if (entry == null) {
-            logI18N("message.module.autoportal.not-enough-obsidian", portalBlocks.size());
-            enable.set(false);
-            return false;
-        }
-
-        FlagEntry<BlockHitResult> hitResult = InteractionTasks.getPlaceSupportingResult(
-                mc.player.getPos(),
-                pos,
-                RaycastUtils.createRealHitResult(pos).getSide(),
-                true,
-                !legalMode.get().isLegal());
-        if (hitResult == null) return false;
-
-        if (!InteractionTasks.canHandleInteract(legalMode.get(), hitResult.val())
-                ||!InteractUtils.canInteractAndPlace(mc.player, hitResult)) {
-            return false;
-        }
-        Runnable callback = InvExtra.INSTANCE.swapItemToHand(entry.index(), false, ghostHand.get());
-        if (callback == null) {
-            return false;
-        }
-        try {
-            return InteractionTasks.handlePlaceMode(
-                    legalMode.get(), hitResult.val(), Hand.MAIN_HAND, true)
-                    .isFinished();
-        } finally {
-            InteractionTasks.finishInteractGhostHand(legalMode.get(), callback);
-        }
-    }
-
     private void lightPortal() {
-        if (mc.interactionManager == null) return;
-        LightTarget target = findNearestLightTarget();
-        if (target == null) return;
-        if (!InteractExtra.INSTANCE.isWithinInteractRange(mc.player.getPos(), target.supportPos())) return;
-
-        BlockHitResult hit = new BlockHitResult(
-                target.supportPos().toCenterPos().offset(target.face(), 0.5),
-                target.face(),
-                target.supportPos(),
-                false);
-        if (!InteractionTasks.canHandleInteract(legalMode.get(), hit)) return;
-
-        IndexEntry<ItemStack> entry = InventoryUtils.findPlayerItem(
-                stack -> stack.isOf(Items.FLINT_AND_STEEL), false, false);
-        if (entry == null) {
-            if (!lightWarned) {
-                logI18N("message.module.autoportal.no-flint-and-steel");
-                lightWarned = true;
-            }
-            return;
-        }
-        lightWarned = false;
-
-        Runnable callback = InvExtra.INSTANCE.swapItemToHand(entry.index(), false, ghostHand.get());
-        if (callback == null) return;
-
-        try {
-            InteractionTasks.handlePlaceMode(
-                    legalMode.get(), hit, Hand.MAIN_HAND, true);
-        } finally {
-            InteractionTasks.finishInteractGhostHand(legalMode.get(), callback);
-        }
-    }
-
-    private LightTarget findNearestLightTarget() {
-        if (mc.player == null || lightTargets.isEmpty()) return null;
-
-        Vec3d eye = mc.player.getEyePos();
+        if (mc.interactionManager == null || lightTargets.isEmpty()) return;
         LightTarget nearest = null;
+        Vec3d eye = mc.player.getEyePos();
         double nearestFireDistance = Double.MAX_VALUE;
         double nearestClickDistance = Double.MAX_VALUE;
         for (LightTarget target : lightTargets) {
@@ -368,17 +276,45 @@ public final class AutoPortal extends BaseModule {
                     .squaredDistanceTo(eye);
             if (fireDistance < nearestFireDistance - 1.0E-6
                     || (Math.abs(fireDistance - nearestFireDistance) <= 1.0E-6
-                            && clickDistance < nearestClickDistance)) {
+                    && clickDistance < nearestClickDistance)) {
                 nearestFireDistance = fireDistance;
                 nearestClickDistance = clickDistance;
                 nearest = target;
             }
         }
-        return nearest;
+        if (nearest == null) return;
+
+        interaction(Items.FLINT_AND_STEEL, new BlockHitResult(
+                nearest.supportPos().toCenterPos().offset(nearest.face(), 0.5),
+                nearest.face(),
+                nearest.supportPos(),
+                false));
+    }
+
+    private boolean interaction(Item item, BlockHitResult hitResult) {
+        if (!InteractExtra.INSTANCE.isWithinInteractRange(mc.player.getPos(), hitResult.getBlockPos())) return false;
+        if (!InteractionTasks.canHandleInteract(legalMode.get(), hitResult)) return false;
+
+        IndexEntry<ItemStack> entry = InventoryUtils.findPlayerItem(
+                stack -> stack.isOf(item), false, false);
+        if (entry == null) {
+            logI18N("message.module.autoportal.no-item", item.getName());
+            enable.set(false);
+            return false;
+        }
+        Runnable callback = InvExtra.INSTANCE.swapItemToHand(entry.index(), false, ghostHand.get());
+        if (callback == null) return false;
+
+        try {
+            return InteractionTasks.handlePlaceMode(legalMode.get(), hitResult, Hand.MAIN_HAND, true)
+                    .isFinished();
+        } finally {
+            InteractionTasks.finishInteractGhostHand(legalMode.get(), callback);
+        }
     }
 
     private void onRender3D(Event<Render3D> event) {
-        if (portalBlocks.isEmpty() || !enable.get() || !render.get() || mc.player == null || mc.world == null) return;
+        if (portalBlocks.isEmpty() || !enable.get() || !render.get() || mc.world == null) return;
         MatrixStack stack = event.context().stack();
         RenderUtils.startDrawVirtual(stack);
         try {
