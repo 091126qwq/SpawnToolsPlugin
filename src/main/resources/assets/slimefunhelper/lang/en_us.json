@@ -1,4 +1,8 @@
 {
+  "configenum.shape-mode.line": "边",
+  "configenum.shape-mode.side": "面",
+  "configenum.shape-mode.both": "全部",
+
   "config.index.lavacaster": "LavaCaster",
   "config.index.lavacaster.render": "渲染熔岩源",
   "config.index.lavacaster.render.new-lava": "渲染新熔岩",
@@ -26,10 +30,6 @@
   "lavacaster.render.new-lava.side-color": "新熔岩面颜色",
   "lavacaster.render.new-lava.line-color": "新熔岩边颜色",
 
-  "configenum.lavacaster-shape-mode.line": "边",
-  "configenum.lavacaster-shape-mode.side": "面",
-  "configenum.lavacaster-shape-mode.both": "全部",
-
   "widget.click-gui.module-name.SpawnTools.LavaCaster": "LavaCaster",
   "widget.click-gui.module-name.SpawnTools.LavaCaster.tooltips": "自动浇筑\"圆石山\"",
   "module-toggle.lavacaster.enable": "LavaCaster",
@@ -44,5 +44,40 @@
   "message.module.lavacaster.no-crosshair-target": "请指向有完整上表面的方块",
   "message.module.lavacaster.too-high": "玩家距离熔岩太高了, 高差请小于 3 格",
   "message.module.lavacaster.cannot-place-block": "无法放置方块",
-  "message.module.lavacaster.cannot-place-liquid": "无法放置液体"
+  "message.module.lavacaster.cannot-place-liquid": "无法放置液体",
+
+
+  "config.index.autoportal": "AutoPortal",
+  "config.index.autoportal.position": "相对位置",
+  "config.index.autoportal.size": "大小",
+  "config.index.autoportal.render": "渲染",
+
+  "widget.click-gui.module-name.SpawnTools.AutoPortal": "AutoPortal",
+  "widget.click-gui.module-name.SpawnTools.AutoPortal.tooltips": "自动搭建并点燃下界传送门",
+  "module-toggle.autoportal.enable": "AutoPortal",
+
+  "autoportal.enable": "启用",
+  "autoportal.hotkey": "快捷键",
+  "autoportal.ghost-hand-mode": "鬼手模式",
+  "autoportal.legal-targeting": "合法交互模式",
+  "autoportal.place-delay": "放置间隔(tick)",
+  "autoportal.blocks-per-tick": "每刻放置数量",
+  "autoportal.light": "激活",
+
+  "autoportal.position.left-right": "左右偏移",
+  "autoportal.position.front-back": "前后偏移",
+  "autoportal.position.up-down": "上下偏移",
+  "autoportal.size.width": "内部宽度",
+  "autoportal.size.height": "内部高度",
+
+  "autoportal.render.enable": "启用框架渲染",
+  "autoportal.render.shape-mode": "框架渲染模式",
+  "autoportal.render.side-color": "框架面颜色",
+  "autoportal.render.line-color": "框架边颜色",
+
+  "message.module.autoportal.obstructed": "传送门区域被阻挡, 请移动后重试",
+  "message.module.autoportal.already-exists": "此处已经有一个完整的传送门",
+  "message.module.autoportal.not-enough-obsidian": "黑曜石不足, 需要 %s 个",
+  "message.module.autoportal.no-item": "找不到%s",
+  "message.module.autoportal.cannot-place-block": "无法放置方块"
 }
