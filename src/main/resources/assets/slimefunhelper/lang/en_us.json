@@ -76,7 +76,8 @@
   "autoportal.render.line-color": "框架边颜色",
 
   "message.module.autoportal.obstructed": "传送门区域被阻挡, 请移动后重试",
+  "message.module.autoportal.already-exists": "此处已经有一个完整的传送门",
+  "message.module.autoportal.not-enough-obsidian": "黑曜石不足, 需要 %s 个",
   "message.module.autoportal.no-item": "找不到%s",
-  "message.module.autoportal.cannot-place-block": "无法放置方块",
-  "message.module.autoportal.already-exists": "此处已经有一个完整的传送门"
+  "message.module.autoportal.cannot-place-block": "无法放置方块"
 }

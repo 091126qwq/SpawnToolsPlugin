@@ -133,18 +133,8 @@ public final class AutoPortal extends BaseModule {
         Direction forward = mc.player.getHorizontalFacing();
         Direction right = forward.rotateYClockwise();
 
-        BlockPos standingPos = mc.player.getBlockPos();
-        BlockPos blockBelow = standingPos.down();
-        double blockHeight = mc.world
-                .getBlockState(blockBelow)
-                .getCollisionShape(mc.world, blockBelow)
-                .getMax(Direction.Axis.Y);
-        if (blockHeight < 1.0) {
-            standingPos = standingPos.up();
-        }
-
         // 传送门左下角
-        BlockPos base = standingPos
+        BlockPos base =  mc.player.getBlockPos()
                 .offset(forward, frontBack.get())
                 .offset(right, leftRight.get())
                 .up(upDown.get());
@@ -178,9 +168,10 @@ public final class AutoPortal extends BaseModule {
             lightTargets.add(new LightTarget(leftPos.offset(right), leftPos, right));
         }
 
-        boolean obstructed = checkPositions.stream().anyMatch(pos -> !mc.world.getBlockState(pos).isReplaceable()
-                && !(mc.world.getBlockState(pos).getBlock().asItem() == Items.OBSIDIAN));
-        if (obstructed) {
+        if (checkPositions.stream().anyMatch(pos ->
+                !(mc.world.getBlockState(pos).getBlock().asItem() == Items.OBSIDIAN)
+                && !mc.world.getBlockState(pos).isReplaceable())
+        ) {
             logI18N("message.module.autoportal.obstructed");
             portalBlocks.clear();
             portalBlocks.addAll(checkPositions);
@@ -234,20 +225,18 @@ public final class AutoPortal extends BaseModule {
         }
 
         if (++delay < placeDelay.get()) return;
-
+        delay = 0;
         // 排序
         portalBlocks.subList(index, portalBlocks.size())
                 .sort(Comparator.comparingDouble(pos -> pos.toCenterPos().squaredDistanceTo(mc.player.getEyePos())));
 
-        int placementLimit = DisablerManager.INSTANCE.isMultiRotPlaceCheckDisabled(
-                        legalMode.get().canMultiRotPlace())
+        int placementLimit = DisablerManager.INSTANCE.isMultiRotPlaceCheckDisabled(legalMode.get().canMultiRotPlace())
                 ? blocksPerTick.get()
                 : 1;
         int startIndex = index;
         for (int i = 0; i < placementLimit && index < portalBlocks.size(); i++, index++) {
             if (!interaction(Items.OBSIDIAN, RaycastUtils.createRealHitResult(portalBlocks.get(index)))) return;
         }
-        delay = 0;
 
         if (index >= portalBlocks.size()) {
             if (!light.get()) {
@@ -263,26 +252,14 @@ public final class AutoPortal extends BaseModule {
     }
 
     private void lightPortal() {
-        if (mc.interactionManager == null || lightTargets.isEmpty()) return;
-        LightTarget nearest = null;
+        if (lightTargets.isEmpty()) return;
         Vec3d eye = mc.player.getEyePos();
-        double nearestFireDistance = Double.MAX_VALUE;
-        double nearestClickDistance = Double.MAX_VALUE;
-        for (LightTarget target : lightTargets) {
-            double fireDistance = target.firePos().toCenterPos().squaredDistanceTo(eye);
-            double clickDistance = target.supportPos()
-                    .toCenterPos()
-                    .offset(target.face(), 0.5)
-                    .squaredDistanceTo(eye);
-            if (fireDistance < nearestFireDistance - 1.0E-6
-                    || (Math.abs(fireDistance - nearestFireDistance) <= 1.0E-6
-                    && clickDistance < nearestClickDistance)) {
-                nearestFireDistance = fireDistance;
-                nearestClickDistance = clickDistance;
-                nearest = target;
-            }
-        }
-        if (nearest == null) return;
+        lightTargets.sort(Comparator
+                .comparingDouble((LightTarget target) ->
+                        target.supportPos().toCenterPos().offset(target.face(), 0.5).squaredDistanceTo(eye))
+                .thenComparingDouble(target ->
+                        target.firePos().toCenterPos().squaredDistanceTo(eye)));
+        LightTarget nearest = lightTargets.getFirst();
 
         interaction(Items.FLINT_AND_STEEL, new BlockHitResult(
                 nearest.supportPos().toCenterPos().offset(nearest.face(), 0.5),
