@@ -269,7 +269,7 @@ public final class AutoPortal extends BaseModule {
     }
 
     private boolean interaction(Item item, BlockHitResult hitResult) {
-        if (!InteractExtra.INSTANCE.isWithinInteractRange(mc.player.getPos(), hitResult.getBlockPos())) return false;
+        if (!InteractExtra.INSTANCE.isWithinInteractRange(mc.player.getEntityPos(), hitResult.getBlockPos())) return false;
         if (!InteractionTasks.canHandleInteract(legalMode.get(), hitResult)) return false;
 
         IndexEntry<ItemStack> entry = InventoryUtils.findPlayerItem(
