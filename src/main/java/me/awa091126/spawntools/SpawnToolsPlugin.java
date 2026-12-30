@@ -13,6 +13,7 @@ public final class SpawnToolsPlugin implements SlimefunHelperPlugin {
     public static final String MOD_ID = "spawntoolsplugin";
     public static Config LAVACASTER_CONFIG;
     public static Config AUTOPORTAL_CONFIG;
+    public static Config GRIMGHOSTBLOCK_CONFIG;
 
     @Override
     public void onConfigBootstrap() {
@@ -20,6 +21,8 @@ public final class SpawnToolsPlugin implements SlimefunHelperPlugin {
         registerConfig(LAVACASTER_CONFIG);
         AUTOPORTAL_CONFIG = ConfigLoader.loadRuntimeConfig("autoportal.yml", "AutoPortal").markForSave();
         registerConfig(AUTOPORTAL_CONFIG);
+        GRIMGHOSTBLOCK_CONFIG = ConfigLoader.loadRuntimeConfig("grimghostblock.yml", "GrimGhostBlock").markForSave();
+        registerConfig(GRIMGHOSTBLOCK_CONFIG);
     }
 
     @Override
@@ -30,6 +33,7 @@ public final class SpawnToolsPlugin implements SlimefunHelperPlugin {
         ModuleGroup group = new ModuleGroup("SpawnTools");
         group.registerFactories(manager -> new LavaCaster().register(manager));
         group.registerFactories(manager -> new AutoPortal().register(manager));
+        group.registerFactories(manager -> new GrimGhostBlock().register(manager));
         registerModuleGroup(group);
     }
 

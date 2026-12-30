@@ -79,5 +79,14 @@
   "message.module.autoportal.already-exists": "此处已经有一个完整的传送门",
   "message.module.autoportal.not-enough-obsidian": "黑曜石不足, 需要 %s 个",
   "message.module.autoportal.no-item": "找不到%s",
-  "message.module.autoportal.cannot-place-block": "无法放置方块"
+  "message.module.autoportal.cannot-place-block": "无法放置方块",
+
+  "config.index.grimGhostBlock": "GrimGhostBlock",
+  "widget.click-gui.module-name.SpawnTools.GrimGhostBlock": "GrimGhostBlock",
+  "widget.click-gui.module-name.SpawnTools.GrimGhostBlock.tooltips": "仅在玩家疾跑时启用, 建议与自动疾跑一同使用",
+  "module-toggle.grimGhostBlock.enable": "GrimGhostBlock",
+
+  "grimGhostBlock.enable": "启用",
+  "grimGhostBlock.hotkey": "快捷键",
+  "grimGhostBlock.delay": "间隔(tick)"
 }
