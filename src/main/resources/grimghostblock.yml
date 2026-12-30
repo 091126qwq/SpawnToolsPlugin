@@ -1,0 +1,4 @@
+grimGhostBlock:
+  enable: false
+  hotkey: 'hotkey:'
+  delay: 1
