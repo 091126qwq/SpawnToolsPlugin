@@ -42,7 +42,7 @@ public final class SpawnToolsPlugin implements SlimefunHelperPlugin {
 
     @Override
     public ModVersion getMinimumVersion() {
-        return ModVersion.parse("1.2.2.6");
+        return ModVersion.parse("1.2.3.1");
     }
 
     @Override
