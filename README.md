@@ -13,8 +13,8 @@ Fabric 插件，通过 SlimefunHelper 的 `slimefunhelper` 入口点注册运行
 ## 结构与行为
 
 - Fabric 通过 `slimefunhelper` 入口点加载 `me.awa091126.spawntools.SpawnToolsPlugin`，插件 ID 为 `spawntoolsplugin`。
-- 配置初始化阶段加载 `lavacaster.yml`、`autoportal.yml`，标记为自动保存配置并注册到全局配置管理。
-- 模块初始化阶段注册名为 `SpawnTools` 的模块组，并用工厂创建 `LavaCaster`、`AutoPortal`，支持模块重载时重新创建实例。
+- 配置初始化阶段加载 `lavacaster.yml`、`autoportal.yml`、`grimghostblock.yml`，标记为自动保存配置并注册到全局配置管理。
+- 模块初始化阶段注册名为 `SpawnTools` 的模块组，并用工厂创建 `LavaCaster`、`AutoPortal`、`GrimGhostBlock`，支持模块重载时重新创建实例。
 
 ## LavaCaster
 
@@ -119,10 +119,33 @@ Fabric 插件，通过 SlimefunHelper 的 `slimefunhelper` 入口点注册运行
 - 当前放置固定启用空气放置（`enableAirPlace=true`）
 - 每次放置前会按与玩家的距离排序剩余的框架方块，优先放置较近的方块
 - 多旋转放置保护启用时，每 tick 最多放置 1 个方块
-- 放置过程中遇到可破坏的阻挡方块时会先尝试破坏
 - `autoportal.light` 开启时，框架完成后会在框架内所有邻接框架的空气格中选择离玩家最近的点燃位置，并使用背包中的打火石点燃
 - 找不到打火石时会在聊天栏提示
 - 黑曜石不足、区域被阻挡或已有完整传送门时会在聊天栏提示
+
+## GrimGhostBlock
+
+仅在玩家疾跑时生效：每隔 `delay` 刻检查一次脚下，如果脚下是空气或可替换方块，就从主背包中取出一个完整方块放到脚下，用于疾跑时自动垫脚（建议配合自动疾跑使用）。
+
+### 配置
+
+配置位于 `grimghostblock.yml`：
+
+| 配置路径                    | 默认值     | 说明                       |
+|-------------------------|---------|--------------------------|
+| `grimGhostBlock.enable` | `false` | 模块总开关，同时绑定模块启停状态         |
+| `grimGhostBlock.hotkey` | 空       | 开关快捷键                    |
+| `grimGhostBlock.delay`  | `1`     | 两次放置尝试之间的间隔（刻），正整数，最小为 1 |
+
+### 行为说明
+
+- 只在玩家处于疾跑状态时触发，不疾跑时不会放置
+- 放置目标是玩家脚下（`playerPos.down()`）的方块，只有该位置为空气或可替换方块时才会放置
+- 方块只从主背包（栏位 9–35）中查找，不包含快捷栏和副手；任意“完整方块”（`isFullCube`）类物品都可以使用
+- 放置时启用空气放置（`enableAirPlace=true`），使用 `DELAY_MOVEMENT` 合法交互模式
+- 通过鬼手（`GhostHandMode.MIXED`）把方块换到主手，放置后恢复原物品并同步背包
+- 成功放置后会把间隔计时清零；条件不满足时静默跳过，不会在聊天栏提示
+- 关闭模块时会重置间隔计时
 
 ## 构建
 
