@@ -19,6 +19,8 @@ jobs:
             suffix: 1.21.11
           - ref: '1.21.4'
             suffix: 1.21.4
+          - ref: '26.3'
+            suffix: 26.3
     steps:
       - name: Check out source
         uses: actions/checkout@v4

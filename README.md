@@ -4,6 +4,8 @@ Fabric 插件，通过 SlimefunHelper 的 `slimefunhelper` 入口点注册运行
 
 本插件将长期支持 1.21.11、1.21.4
 
+不定期更新 26.3
+
 26.3、26.1 的 SlimefunHelper 仓库: [SlimefunHelper-Backport](https://github.com/SlimefunHelperDev/SlimefunHelper-Backport)
 
 大部分 `README.md` 由 Deepseek-V4.1-Flash 撰写。

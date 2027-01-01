@@ -12,7 +12,6 @@ import me.matl114.events.impl.Render3D;
 import me.matl114.hacks.InteractionTasks;
 import me.matl114.hacks.api.BaseModule;
 import me.matl114.hacks.api.ModulePath;
-import me.matl114.hacks.modules.interact.InteractExtra;
 import me.matl114.hacks.modules.inv.InvExtra;
 import me.matl114.hacks.modules.task.DisablerManager;
 import me.matl114.hacks.utils.RaycastUtils;
@@ -29,16 +28,16 @@ import me.matl114.managers.config.NBTRef;
 import me.matl114.managers.input.MultiKeyBind;
 import me.matl114.utils.InventoryUtils;
 import me.matl114.utils.collections.IndexEntry;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.text.TextColor;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public final class AutoPortal extends BaseModule {
     private final List<BlockPos> portalBlocks = new ArrayList<>();
@@ -123,54 +122,54 @@ public final class AutoPortal extends BaseModule {
     @Override
     public void onEnableModule() {
         super.onEnableModule();
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
         portalBlocks.clear();
         lightTargets.clear();
         lightOnNextTick = false;
         index = 0;
         delay = 0;
 
-        Direction forward = mc.player.getHorizontalFacing();
-        Direction right = forward.rotateYClockwise();
+        Direction forward = mc.player.getDirection();
+        Direction right = forward.getClockWise();
 
         // 传送门左下角
-        BlockPos base =  mc.player.getBlockPos()
-                .offset(forward, frontBack.get())
-                .offset(right, leftRight.get())
-                .up(upDown.get());
+        BlockPos base =  mc.player.blockPosition()
+                .relative(forward, frontBack.get())
+                .relative(right, leftRight.get())
+                .above(upDown.get());
 
         int portalWidth = width.get();
         int portalHeight = height.get();
         List<BlockPos> checkPositions = new ArrayList<>();
         // 下边
         for (int x = 1; x <= portalWidth; x++) {
-            BlockPos bottomPos = base.offset(right, x);
+            BlockPos bottomPos = base.relative(right, x);
             checkPositions.add(bottomPos);
-            lightTargets.add(new LightTarget(bottomPos.up(), bottomPos, Direction.UP));
+            lightTargets.add(new LightTarget(bottomPos.above(), bottomPos, Direction.UP));
         }
         // 右边
         Direction rightInward = right.getOpposite();
         for (int y = 1; y <= portalHeight; y++) {
-            BlockPos rightPos = base.offset(right, portalWidth + 1).up(y);
+            BlockPos rightPos = base.relative(right, portalWidth + 1).above(y);
             checkPositions.add(rightPos);
-            lightTargets.add(new LightTarget(rightPos.offset(rightInward), rightPos, rightInward));
+            lightTargets.add(new LightTarget(rightPos.relative(rightInward), rightPos, rightInward));
         }
         // 上边
         for (int x = 1; x <= portalWidth; x++) {
-            BlockPos topPos = base.offset(right, x).up(portalHeight + 1);
+            BlockPos topPos = base.relative(right, x).above(portalHeight + 1);
             checkPositions.add(topPos);
-            lightTargets.add(new LightTarget(topPos.down(), topPos, Direction.DOWN));
+            lightTargets.add(new LightTarget(topPos.below(), topPos, Direction.DOWN));
         }
         // 左边
         for (int y = 1; y <= portalHeight; y++) {
-            BlockPos leftPos = base.offset(right, 0).up(y);
+            BlockPos leftPos = base.relative(right, 0).above(y);
             checkPositions.add(leftPos);
-            lightTargets.add(new LightTarget(leftPos.offset(right), leftPos, right));
+            lightTargets.add(new LightTarget(leftPos.relative(right), leftPos, right));
         }
 
         if (checkPositions.stream().anyMatch(pos ->
-                !(mc.world.getBlockState(pos).getBlock().asItem() == Items.OBSIDIAN)
-                && !mc.world.getBlockState(pos).isReplaceable())
+                !(mc.level.getBlockState(pos).getBlock().asItem() == Items.OBSIDIAN)
+                && !mc.level.getBlockState(pos).canBeReplaced())
         ) {
             logI18N("message.module.autoportal.obstructed");
             portalBlocks.clear();
@@ -181,7 +180,7 @@ public final class AutoPortal extends BaseModule {
 
         int obsidianCheck = 0;
         for (BlockPos checkPos : checkPositions) {
-            if (mc.world.getBlockState(checkPos).getBlock().asItem() == Items.OBSIDIAN) {
+            if (mc.level.getBlockState(checkPos).getBlock().asItem() == Items.OBSIDIAN) {
                 obsidianCheck++;
             }
         }
@@ -192,11 +191,11 @@ public final class AutoPortal extends BaseModule {
         }
 
         portalBlocks.addAll(checkPositions);
-        portalBlocks.removeIf(pos -> mc.world.getBlockState(pos).getBlock().asItem() == Items.OBSIDIAN);
+        portalBlocks.removeIf(pos -> mc.level.getBlockState(pos).getBlock().asItem() == Items.OBSIDIAN);
         int obsidianCount = 0;
         for (int i = 0; i < InventoryUtils.getPlayerInvSize(); i++) {
-            ItemStack stack = mc.player.getInventory().getStack(i);
-            if (stack.isOf(Items.OBSIDIAN)) {
+            ItemStack stack = mc.player.getInventory().getItem(i);
+            if (stack.getItem() == Items.OBSIDIAN) {
                 obsidianCount += stack.getCount();
             }
         }
@@ -217,7 +216,7 @@ public final class AutoPortal extends BaseModule {
     }
 
     private void onPreInput() {
-        if (!enable.get() || mc.player == null || mc.world == null) return;
+        if (!enable.get() || mc.player == null || mc.level == null) return;
         if (lightOnNextTick) {
             lightPortal();
             enable.set(false);
@@ -228,7 +227,7 @@ public final class AutoPortal extends BaseModule {
         delay = 0;
         // 排序
         portalBlocks.subList(index, portalBlocks.size())
-                .sort(Comparator.comparingDouble(pos -> pos.toCenterPos().squaredDistanceTo(mc.player.getEyePos())));
+                .sort(Comparator.comparingDouble(pos -> Vec3.atCenterOf(pos).distanceToSqr(mc.player.getEyePosition())));
 
         int placementLimit = DisablerManager.INSTANCE.isMultiRotPlaceCheckDisabled(legalMode.get().canMultiRotPlace())
                 ? blocksPerTick.get()
@@ -253,29 +252,29 @@ public final class AutoPortal extends BaseModule {
 
     private void lightPortal() {
         if (lightTargets.isEmpty()) return;
-        Vec3d eye = mc.player.getEyePos();
+        Vec3 eye = mc.player.getEyePosition();
         lightTargets.sort(Comparator
                 .comparingDouble((LightTarget target) ->
-                        target.supportPos().toCenterPos().offset(target.face(), 0.5).squaredDistanceTo(eye))
+                        Vec3.atCenterOf(target.supportPos()).relative(target.face(), 0.5).distanceToSqr(eye))
                 .thenComparingDouble(target ->
-                        target.firePos().toCenterPos().squaredDistanceTo(eye)));
+                        Vec3.atCenterOf(target.firePos()).distanceToSqr(eye)));
         LightTarget nearest = lightTargets.getFirst();
 
         interaction(Items.FLINT_AND_STEEL, new BlockHitResult(
-                nearest.supportPos().toCenterPos().offset(nearest.face(), 0.5),
+                Vec3.atCenterOf(nearest.supportPos()).relative(nearest.face(), 0.5),
                 nearest.face(),
                 nearest.supportPos(),
                 false));
     }
 
     private boolean interaction(Item item, BlockHitResult hitResult) {
-        if (!InteractExtra.INSTANCE.isWithinInteractRange(mc.player.getEntityPos(), hitResult.getBlockPos())) return false;
+        if (!mc.player.isWithinBlockInteractionRange(hitResult.getBlockPos(), 0.0)) return false;
         if (!InteractionTasks.canHandleInteract(legalMode.get(), hitResult)) return false;
 
         IndexEntry<ItemStack> entry = InventoryUtils.findPlayerItem(
-                stack -> stack.isOf(item), false, false);
+                stack -> stack.getItem() == item, false, false);
         if (entry == null) {
-            logI18N("message.module.autoportal.no-item", item.getName());
+            logI18N("message.module.autoportal.no-item", item.getName(new ItemStack(item)));
             enable.set(false);
             return false;
         }
@@ -283,7 +282,7 @@ public final class AutoPortal extends BaseModule {
         if (callback == null) return false;
 
         try {
-            return InteractionTasks.handlePlaceMode(legalMode.get(), hitResult, Hand.MAIN_HAND, true)
+            return InteractionTasks.handlePlaceMode(legalMode.get(), hitResult, InteractionHand.MAIN_HAND, true)
                     .isFinished();
         } finally {
             InteractionTasks.finishInteractGhostHand(legalMode.get(), callback);
@@ -291,8 +290,8 @@ public final class AutoPortal extends BaseModule {
     }
 
     private void onRender3D(Event<Render3D> event) {
-        if (portalBlocks.isEmpty() || !enable.get() || !render.get() || mc.world == null) return;
-        MatrixStack stack = event.context().stack();
+        if (portalBlocks.isEmpty() || !enable.get() || !render.get() || mc.level == null) return;
+        PoseStack stack = event.context().stack();
         RenderUtils.startDrawVirtual(stack);
         try {
             ShapeMode mode = shapeMode.get();
@@ -306,9 +305,9 @@ public final class AutoPortal extends BaseModule {
         }
     }
 
-    private static void drawBox(MatrixStack stack, BlockPos pos, ShapeMode mode, WrapRGBA side, WrapRGBA line) {
-        Vec3d min = new Vec3d(pos.getX(), pos.getY(), pos.getZ());
-        Vec3d max = min.add(1, 1, 1);
+    private static void drawBox(PoseStack stack, BlockPos pos, ShapeMode mode, WrapRGBA side, WrapRGBA line) {
+        Vec3 min = new Vec3(pos.getX(), pos.getY(), pos.getZ());
+        Vec3 max = min.add(1, 1, 1);
         if (mode != ShapeMode.LINE) {
             RenderUtils.drawSolidBox(stack, min, max, toAwtColor(side));
         }

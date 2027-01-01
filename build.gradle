@@ -1,5 +1,5 @@
 plugins {
-    id 'fabric-loom' version "${loom_version}"
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
 version = project.mod_version
@@ -10,7 +10,7 @@ base {
 }
 
 repositories {
-    mavenCentral()
+    mavenLocal()
     maven {
         name = 'Fabric'
         url = 'https://maven.fabricmc.net/'
@@ -28,15 +28,10 @@ repositories {
 }
 
 dependencies {
-    minecraft("com.mojang:minecraft:${project.minecraft_version}") {
-        transitive = false
-    }
-    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-    modImplementation "com.github.SlimefunHelperDev:${project.slimefunhelper_repo}:${project.slimefunhelper_version}"
-    modImplementation "maven.modrinth:modmenu:${project.modmenu_version}"
+    minecraft("com.mojang:minecraft:${project.minecraft_version}") { transitive = false }
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    implementation "me.matl114:SlimefunHelper-26.3:${project.slimefunhelper_version}"
 }
 
 processResources {
@@ -52,11 +47,10 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.release = 21
+    options.release = 25
 }
 
 java {
-    withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
 }

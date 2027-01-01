@@ -16,15 +16,15 @@ import me.matl114.managers.config.IntRef;
 import me.matl114.managers.config.KeyBindRef;
 import me.matl114.managers.input.MultiKeyBind;
 import me.matl114.utils.collections.FlagEntry;
-import net.minecraft.block.BlockState;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.EmptyBlockView;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -60,20 +60,20 @@ public class GrimGhostBlock extends BaseModule {
     private int delayTick = 0;
 
     private void onPreInput() {
-        if (!enable.get() || mc.player == null || mc.world == null || ++delayTick < delay.get()) return;
+        if (!enable.get() || mc.player == null || mc.level == null || ++delayTick < delay.get()) return;
         if (!mc.player.isSprinting()) return;
 
-        BlockPos target = mc.player.getBlockPos().down();
-        BlockState state = mc.world.getBlockState(target);
-        if (!state.isAir() && !state.isReplaceable()) return;
+        BlockPos target = mc.player.blockPosition().below();
+        BlockState state = mc.level.getBlockState(target);
+        if (!state.isAir() && !state.canBeReplaced()) return;
 
         int slot = findBlock();
         if (slot == -1) return;
 
         FlagEntry<BlockHitResult> supporting = InteractionTasks.getPlaceSupportingResult(
-                mc.player.getEntityPos(),
+                mc.player.position(),
                 target,
-                mc.player.getFacing(),
+                mc.player.getDirection(),
                 true,
                 false);
         if (!InteractUtils.canInteractAndPlace(mc.player, supporting)) return;
@@ -85,7 +85,7 @@ public class GrimGhostBlock extends BaseModule {
 
         delayTick = 0;
         try {
-            InteractionTasks.handlePlaceMode(LegalInteractMode.DELAY_MOVEMENT, hit, Hand.MAIN_HAND, false);
+            InteractionTasks.handlePlaceMode(LegalInteractMode.DELAY_MOVEMENT, hit, InteractionHand.MAIN_HAND, false);
         } finally {
             InteractionTasks.finishInteractGhostHand(LegalInteractMode.DELAY_MOVEMENT, () -> {
                 MovTasks.getMovExtra().sendPacketsForInventoryAction();
@@ -98,20 +98,20 @@ public class GrimGhostBlock extends BaseModule {
     private final Set<Item> availableItemBlocks = new HashSet<>();
     private int findBlock() {
         if (availableItemBlocks.isEmpty()) {
-            for (var item : Registries.ITEM) {
+            for (var item : BuiltInRegistries.ITEM) {
                 if (item instanceof BlockItem blockItem
-                        && !blockItem.getBlock().getDefaultState().isAir()
+                        && !blockItem.getBlock().defaultBlockState().isAir()
                         && blockItem
                                 .getBlock()
-                                .getDefaultState()
-                                .isFullCube(EmptyBlockView.INSTANCE, BlockPos.ORIGIN)) {
+                                .defaultBlockState()
+                                .isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) {
                     availableItemBlocks.add(blockItem);
                 }
             }
         }
 
         for (int slot = 9; slot < 36; slot++) {
-            ItemStack stack = mc.player.getInventory().getStack(slot);
+            ItemStack stack = mc.player.getInventory().getItem(slot);
             if (!stack.isEmpty() && availableItemBlocks.contains(stack.getItem())) return slot;
         }
         return -1;

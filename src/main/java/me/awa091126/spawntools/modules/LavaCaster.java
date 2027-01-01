@@ -31,22 +31,26 @@ import me.matl114.managers.input.MultiKeyBind;
 import me.matl114.utils.InventoryUtils;
 import me.matl114.utils.collections.FlagEntry;
 import me.matl114.utils.collections.IndexEntry;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.registry.Registries;
-import net.minecraft.text.TextColor;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.*;
-import net.minecraft.world.chunk.ChunkSection;
-import net.minecraft.world.chunk.WorldChunk;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 
 public final class LavaCaster extends BaseModule {
     private final Set<Block> buildBlockSet = new HashSet<>();
@@ -57,8 +61,8 @@ public final class LavaCaster extends BaseModule {
     private int lavaWaitTick;
     private long totalTick;
     private int castLayer;
-    private BlockPos lastPlayerPos = BlockPos.ORIGIN;
-    private BlockPos lavaPos = BlockPos.ORIGIN;
+    private BlockPos lastPlayerPos = BlockPos.ZERO;
+    private BlockPos lavaPos = BlockPos.ZERO;
     private Phase phase = Phase.PLACE_LAVA;
     private boolean jumpKeyOverridden;
 
@@ -133,16 +137,16 @@ public final class LavaCaster extends BaseModule {
         stableCount = 0;
         tickCounter = 0;
         lavaWaitTick = 0;
-        if (mc.player == null || mc.world == null) return;
-        if (mc.crosshairTarget instanceof BlockHitResult hit && hit.getSide() == Direction.UP
-                && mc.world.getBlockState(hit.getBlockPos()).isSideSolidFullSquare(mc.world, hit.getBlockPos(), hit.getSide())
+        if (mc.player == null || mc.level == null) return;
+        if (mc.hitResult instanceof BlockHitResult hit && hit.getDirection() == Direction.UP
+                && mc.level.getBlockState(hit.getBlockPos()).isFaceSturdy(mc.level, hit.getBlockPos(), hit.getDirection())
         ) {
-            if (mc.player.getBlockPos().getY() - hit.getBlockPos().getY() > 3) {
+            if (mc.player.blockPosition().getY() - hit.getBlockPos().getY() > 3) {
                 logI18N("message.module.lavacaster.too-high");
                 enable.set(false);
                 return;
             } else {
-                lavaPos = hit.getBlockPos().up();
+                lavaPos = hit.getBlockPos().above();
             }
         } else {
             logI18N("message.module.lavacaster.no-crosshair-target");
@@ -150,7 +154,7 @@ public final class LavaCaster extends BaseModule {
             return;
         }
 
-        if (!(mc.player.getBlockPos().getX() == lastPlayerPos.getX() && mc.player.getBlockPos().getZ() == lastPlayerPos.getZ())) {
+        if (!(mc.player.blockPosition().getX() == lastPlayerPos.getX() && mc.player.blockPosition().getZ() == lastPlayerPos.getZ())) {
             phase = Phase.PLACE_LAVA;
             castLayer = 0;
             totalTick = 0;
@@ -165,23 +169,23 @@ public final class LavaCaster extends BaseModule {
         super.onDisableModule();
         if (jumpKeyOverridden) {
             jumpKeyOverridden = false;
-            mc.options.jumpKey.setPressed(false);
+            mc.options.keyJump.setDown(false);
         }
         lastLavaSet.clear();
         newLavaList.clear();
         logI18N("message.module.lavacaster.summary", castLayer, totalTick / 20);
-        if (mc.player == null || mc.world == null) return;
-        lastPlayerPos = mc.player.getBlockPos();
+        if (mc.player == null || mc.level == null) return;
+        lastPlayerPos = mc.player.blockPosition();
     }
 
     private void onTick() {
-        if (mc.player == null || mc.world == null || !enable.get()) return;
+        if (mc.player == null || mc.level == null || !enable.get()) return;
         tickCounter++;
         totalTick++;
         switch (phase) {
             case PLACE_LAVA -> {
                 if (tickCounter == 1) {
-                    setRotation(Vec3d.ofBottomCenter(lavaPos));
+                    setRotation(Vec3.atBottomCenterOf(lavaPos));
                 }
                 if (tickCounter == 5) {
                     useBucket(Items.LAVA_BUCKET, UseStatus.PLACE_LAVA);
@@ -197,7 +201,7 @@ public final class LavaCaster extends BaseModule {
                 if (tickCounter >= checkInterval.get()) {
                     tickCounter = 0;
                     Set<BlockPos> currentLavaSet = scanLava(lavaPos);
-                    if (mc.world.getBlockState(lavaPos).isOf(Blocks.LAVA) && currentLavaSet.equals(lastLavaSet)) {
+                    if (mc.level.getBlockState(lavaPos).getBlock() == Blocks.LAVA && currentLavaSet.equals(lastLavaSet)) {
                         stableCount++;
                         if (stableCount >= 2) {
                             stableCount = 0;
@@ -216,7 +220,7 @@ public final class LavaCaster extends BaseModule {
             }
             case COOLING_LAVA -> {
                 if (tickCounter == 1) {
-                    setRotation(Vec3d.ofBottomCenter(lavaPos));
+                    setRotation(Vec3.atBottomCenterOf(lavaPos));
                 }
                 if (tickCounter == 2) {
                     useBucket(Items.BUCKET, UseStatus.PICK_UP_LAVA);
@@ -225,14 +229,14 @@ public final class LavaCaster extends BaseModule {
                     placeBlock(lavaPos);
                 }
                 if (tickCounter == 5) {
-                    setRotation(Vec3d.ofBottomCenter(lavaPos.up()));
+                    setRotation(Vec3.atBottomCenterOf(lavaPos.above()));
                 }
                 if (tickCounter == 6) {
                     useBucket(Items.WATER_BUCKET, UseStatus.PLACE_WATER);
                 }
                 if (tickCounter >= 25) {
                     useBucket(Items.BUCKET, UseStatus.PICK_UP_WATER);
-                    lavaPos = lavaPos.up().up();
+                    lavaPos = lavaPos.above().above();
                     castLayer++;
                     logI18N("message.module.lavacaster.layer-finished", castLayer, lavaWaitTick / 20);
                     phase = Phase.UP_LAYER;
@@ -241,24 +245,24 @@ public final class LavaCaster extends BaseModule {
             }
             case UP_LAYER -> {
                 if (tickCounter == 2) {
-                    setRotation(Vec3d.ofBottomCenter(lavaPos.down()));
+                    setRotation(Vec3.atBottomCenterOf(lavaPos.below()));
                 }
                 if (tickCounter == 4) {
-                    placeBlock(lavaPos.down());
+                    placeBlock(lavaPos.below());
                 }
                 if (tickCounter == 6) {
-                    setRotation(Vec3d.ofCenter(mc.player.getBlockPos().down()));
+                    setRotation(Vec3.atCenterOf(mc.player.blockPosition().below()));
                 }
                 if (tickCounter == 8 || tickCounter == 21) {
-                    mc.options.jumpKey.setPressed(true);
+                    mc.options.keyJump.setDown(true);
                     jumpKeyOverridden = true;
                 }
                 if (tickCounter == 9 || tickCounter == 22) {
-                    mc.options.jumpKey.setPressed(false);
+                    mc.options.keyJump.setDown(false);
                     jumpKeyOverridden = false;
                 }
                 if (tickCounter == 13 || tickCounter == 26) {
-                    placeBlock(mc.player.getBlockPos().down());
+                    placeBlock(mc.player.blockPosition().below());
                 }
                 if (tickCounter >= 30) {
                     EntityUtils.setEntityPitchSafe(mc.player, (float) 45.0);
@@ -270,8 +274,8 @@ public final class LavaCaster extends BaseModule {
     }
 
     private void onRender3D(Event<Render3D> event) {
-        if (mc.player == null || mc.world == null || !enable.get()) return;
-        MatrixStack stack = event.context().stack();
+        if (mc.player == null || mc.level == null || !enable.get()) return;
+        PoseStack stack = event.context().stack();
         RenderUtils.startDrawVirtual(stack);
         try {
             if (renderLavaSource.get()) {
@@ -297,21 +301,21 @@ public final class LavaCaster extends BaseModule {
     }
 
     private void useBucket(Item bucket, UseStatus status) {
-        if (!equip(stack -> stack.isOf(bucket))) {
-            BlockState target = mc.world.getBlockState(lavaPos);
-            if (!target.isOf(Blocks.LAVA) || status != UseStatus.PLACE_LAVA) {
-                logI18N("message.module.lavacaster.no-bucket", bucket.getName());
+        if (!equip(stack -> stack.getItem() == bucket)) {
+            BlockState target = mc.level.getBlockState(lavaPos);
+            if (target.getBlock() != Blocks.LAVA || status != UseStatus.PLACE_LAVA) {
+                logI18N("message.module.lavacaster.no-bucket", bucket.getName(new ItemStack(bucket)));
                 enable.set(false);
             }
             return;
         }
-        Vec3d aim = switch (status) {
-            case PLACE_LAVA -> Vec3d.ofBottomCenter(lavaPos);
-            case PICK_UP_LAVA -> Vec3d.ofCenter(lavaPos);
-            case PLACE_WATER, PICK_UP_WATER -> Vec3d.ofBottomCenter(lavaPos.up());
+        Vec3 aim = switch (status) {
+            case PLACE_LAVA -> Vec3.atBottomCenterOf(lavaPos);
+            case PICK_UP_LAVA -> Vec3.atCenterOf(lavaPos);
+            case PLACE_WATER, PICK_UP_WATER -> Vec3.atBottomCenterOf(lavaPos.above());
         };
-        Vec2f rot = EntityUtils.rotationToPitchYaw(aim.subtract(mc.player.getEyePos()));
-        if(!InteractionTasks.interactItem(Hand.MAIN_HAND, rot.x, rot.y, true, true)) {
+        Vec2 rot = EntityUtils.rotationToPitchYaw(aim.subtract(mc.player.getEyePosition()));
+        if(!InteractionTasks.interactItem(InteractionHand.MAIN_HAND, rot.x, rot.y, true, true)) {
             logI18N("message.module.lavacaster.cannot-place-liquid");
             enable.set(false);
         }
@@ -325,13 +329,13 @@ public final class LavaCaster extends BaseModule {
         }
         FlagEntry<BlockHitResult> hit =
                 InteractionTasks.getPlaceSupportingResult(
-                        mc.player.getEntityPos(), targetPos, false, false);
+                        mc.player.position(), targetPos, false, false);
         if (hit == null) {
             logI18N("message.module.lavacaster.cannot-place-block");
             enable.set(false);
             return;
         }
-        InteractionTasks.handlePlaceMode(LegalInteractMode.LEGACY_SLIENT_ROT, hit.val(), Hand.MAIN_HAND, true);
+        InteractionTasks.handlePlaceMode(LegalInteractMode.LEGACY_SLIENT_ROT, hit.val(), InteractionHand.MAIN_HAND, true);
     }
 
     private boolean equip(Predicate<ItemStack> predicate) {
@@ -339,14 +343,14 @@ public final class LavaCaster extends BaseModule {
         return found != null && InvExtra.INSTANCE.swapItemToHotbarCache(found.index()) != null;
     }
 
-    private void setRotation(Vec3d vec3d) {
-        EntityUtils.setEntityYawSafe(mc.player, EntityUtils.rotationToYaw(vec3d.subtract(mc.player.getEyePos())));
-        EntityUtils.setEntityPitchSafe(mc.player, EntityUtils.rotationToPitch(vec3d.subtract(mc.player.getEyePos())));
+    private void setRotation(Vec3 vec3d) {
+        EntityUtils.setEntityYawSafe(mc.player, EntityUtils.rotationToYaw(vec3d.subtract(mc.player.getEyePosition())));
+        EntityUtils.setEntityPitchSafe(mc.player, EntityUtils.rotationToPitch(vec3d.subtract(mc.player.getEyePosition())));
     }
 
-    private static void drawBox(MatrixStack stack, BlockPos pos, ShapeMode mode, WrapRGBA side, WrapRGBA line) {
-        Vec3d min = new Vec3d(pos.getX(), pos.getY(), pos.getZ());
-        Vec3d max = min.add(1, 1, 1);
+    private static void drawBox(PoseStack stack, BlockPos pos, ShapeMode mode, WrapRGBA side, WrapRGBA line) {
+        Vec3 min = new Vec3(pos.getX(), pos.getY(), pos.getZ());
+        Vec3 max = min.add(1, 1, 1);
         if (mode != ShapeMode.LINE) {
             RenderUtils.drawSolidBox(stack, min, max, toAwtColor(side));
         }
@@ -373,10 +377,10 @@ public final class LavaCaster extends BaseModule {
             if (identifier == null) {
                 continue;
             }
-            if (!Registries.BLOCK.containsId(identifier)) {
+            if (!BuiltInRegistries.BLOCK.containsKey(identifier)) {
                 continue;
             }
-            buildBlockSet.add(Registries.BLOCK.get(identifier));
+            BuiltInRegistries.BLOCK.getOptional(identifier).ifPresent(buildBlockSet::add);
         }
     }
 
@@ -390,7 +394,7 @@ public final class LavaCaster extends BaseModule {
             for (int dz = -radiusXZ; dz <= radiusXZ; dz++) {
                 for (int y = minY; y <= maxY; y++) {
                     mutable.set(playerPos.getX() + dx, y, playerPos.getZ() + dz);
-                    if (mc.world.getBlockState(mutable).isOf(Blocks.LAVA)) {
+                    if (mc.level.getBlockState(mutable).getBlock() == Blocks.LAVA) {
                         lavaPositions.add(mutable.toImmutable());
                     }
                 }
@@ -405,26 +409,26 @@ public final class LavaCaster extends BaseModule {
         int minY = Math.min(checkBottom.get(), lavaSourcePos.getY());
         int maxY = lavaSourcePos.getY();
 
-        int centerChunkX = ChunkSectionPos.getSectionCoord(lavaSourcePos.getX());
-        int centerChunkZ = ChunkSectionPos.getSectionCoord(lavaSourcePos.getZ());
-        int minSection = ChunkSectionPos.getSectionCoord(minY);
-        int maxSection = ChunkSectionPos.getSectionCoord(maxY);
+        int centerChunkX = SectionPos.blockToSectionCoord(lavaSourcePos.getX());
+        int centerChunkZ = SectionPos.blockToSectionCoord(lavaSourcePos.getZ());
+        int minSection = SectionPos.blockToSectionCoord(minY);
+        int maxSection = SectionPos.blockToSectionCoord(maxY);
 
         // 历遍半径内区块
         for (int cx = centerChunkX - chunkRadius; cx <= centerChunkX + chunkRadius; cx++) {
             for (int cz = centerChunkZ - chunkRadius; cz <= centerChunkZ + chunkRadius; cz++) {
-                if (!mc.world.isChunkLoaded(cx, cz)) continue;
-                WorldChunk chunk = mc.world.getChunk(cx, cz);
-                ChunkSection[] sections = chunk.getSectionArray();
-                int bottomSection = chunk.getBottomSectionCoord();
+                if (!mc.level.isLoaded(new BlockPos(cx << 4, minY, cz << 4))) continue;
+                LevelChunk chunk = mc.level.getChunk(cx, cz);
+                LevelChunkSection[] sections = chunk.getSections();
+                int bottomSection = chunk.getMinSectionY();
 
                 // 历遍子区块
                 for (int sy = minSection; sy <= maxSection; sy++) {
                     int index = sy - bottomSection;
                     if (index < 0 || index >= sections.length) continue;
-                    ChunkSection section = sections[index];
-                    if (section == null || section.isEmpty()) continue;
-                    if (!section.getBlockStateContainer().hasAny(state -> state.isOf(Blocks.LAVA))) continue;
+                    LevelChunkSection section = sections[index];
+                    if (section == null || section.hasOnlyAir()) continue;
+                    if (!section.getStates().maybeHas(state -> state.getBlock() == Blocks.LAVA)) continue;
 
                     int baseX = cx << 4, baseY = sy << 4, baseZ = cz << 4;
                     for (int lx = 0; lx < 16; lx++) {
@@ -432,7 +436,7 @@ public final class LavaCaster extends BaseModule {
                             for (int ly = 0; ly < 16; ly++) {
                                 int y = baseY + ly;
                                 if (y < minY || y > maxY) continue;
-                                if (section.getBlockState(lx, ly, lz).isOf(Blocks.LAVA)) {
+                                if (section.getBlockState(lx, ly, lz).getBlock() == Blocks.LAVA) {
                                     lavaPositions.add(new BlockPos(baseX + lx, y, baseZ + lz));
                                 }
                             }
