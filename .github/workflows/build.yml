@@ -32,8 +32,25 @@ jobs:
           java-version: '25'
 
       - name: Build SlimefunHelper 26.3 locally
+        env:
+          # 宿主 build.gradle 用 GITHUB_HEAD_REF / GITHUB_REF_NAME 推断 artifactId 分支后缀，
+          # 不覆盖的话 tag 触发时会是 v2.2.0，发布成 SlimefunHelper-v2.2.0
+          GITHUB_HEAD_REF: '26.3'
+          GITHUB_REF_NAME: '26.3'
         run: |
           git clone --depth 1 --branch 26.3 https://github.com/SlimefunHelperDev/SlimefunHelper-Backport.git /tmp/SlimefunHelper-Backport
           chmod +x /tmp/SlimefunHelper-Backport/gradlew
           cd /tmp/SlimefunHelper-Backport
           ./gradlew --no-daemon publishToMavenLocal
+
+      - name: Build plugin
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon build
+
+      - name: Upload jars
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpawnToolsPlugin
+          path: build/libs/*.jar
+          if-no-files-found: error
