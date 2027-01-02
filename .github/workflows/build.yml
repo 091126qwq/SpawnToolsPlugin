@@ -29,16 +29,11 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
-      - name: Build plugin
+      - name: Build SlimefunHelper 26.3 locally
         run: |
-          chmod +x ./gradlew
-          ./gradlew --no-daemon build
-
-      - name: Upload jars
-        uses: actions/upload-artifact@v4
-        with:
-          name: SpawnToolsPlugin
-          path: build/libs/*.jar
-          if-no-files-found: error
+          git clone --depth 1 --branch 26.3 https://github.com/SlimefunHelperDev/SlimefunHelper-Backport.git /tmp/SlimefunHelper-Backport
+          chmod +x /tmp/SlimefunHelper-Backport/gradlew
+          cd /tmp/SlimefunHelper-Backport
+          ./gradlew --no-daemon publishToMavenLocal
