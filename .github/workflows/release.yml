@@ -17,13 +17,17 @@ jobs:
         include:
           - ref: '1.21.11'
             suffix: 1.21.11
+            java: '21'
           - ref: '1.21.4'
             suffix: 1.21.4
+            java: '21'
+          - ref: '26.3'
+            suffix: 26.3
+            java: '25'
     steps:
       - name: Check out source
         uses: actions/checkout@v4
         with:
-          # 1.21.11 用 tag 指向的提交，1.21.4 用分支最新提交
           ref: ${{ matrix.ref == '1.21.11' && github.ref || matrix.ref }}
 
       - name: Use official Gradle distribution
@@ -33,7 +37,15 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: ${{ matrix.java }}
+
+      - name: Build SlimefunHelper 26.3 locally
+        if: matrix.ref == '26.3'
+        run: |
+          git clone --depth 1 --branch 26.3 https://github.com/SlimefunHelperDev/SlimefunHelper-Backport.git /tmp/SlimefunHelper-Backport
+          chmod +x /tmp/SlimefunHelper-Backport/gradlew
+          cd /tmp/SlimefunHelper-Backport
+          ./gradlew --no-daemon publishToMavenLocal
 
       - name: Build plugin
         run: |
